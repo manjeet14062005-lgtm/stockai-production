@@ -1,0 +1,118 @@
+
+# ============================================================
+# StockAI - Production Configuration
+# ============================================================
+
+app:
+  name: "StockAI Prediction System"
+  version: "1.0.0"
+  debug: false
+  log_level: "INFO"
+
+data:
+  default_ticker: "AAPL"
+  default_period: "5y"
+  interval: "1d"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  cache_ttl_hours: 24
+  validation:
+    min_rows: 100
+    max_missing_pct: 0.05
+    anomaly_std_threshold: 5.0
+
+features:
+  technical_indicators:
+    rsi_period: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    bb_period: 20
+    bb_std: 2
+    ema_periods: [9, 21, 50, 200]
+    sma_periods: [10, 20, 50, 200]
+    atr_period: 14
+    volume_ma_period: 20
+  lag_features:
+    lags: [1, 2, 3, 5, 10]
+  rolling_windows:
+    windows: [5, 10, 20]
+  sequence_length: 60
+
+models:
+  lstm:
+    units: [128, 64, 32]
+    dropout: 0.2
+    recurrent_dropout: 0.1
+    learning_rate: 0.001
+    batch_size: 32
+    epochs: 100
+    patience: 15
+    validation_split: 0.1
+  xgboost:
+    n_estimators: 500
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    min_child_weight: 1
+    gamma: 0
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+  lightgbm:
+    n_estimators: 500
+    num_leaves: 31
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    min_child_samples: 20
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+  ensemble:
+    weights:
+      lstm: 0.4
+      xgboost: 0.35
+      lightgbm: 0.25
+
+training:
+  test_size: 0.2
+  n_splits: 5
+  optuna_trials: 50
+  model_dir: "models/saved"
+  random_seed: 42
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  timeout: 30
+  rate_limit: 100  # requests per minute
+  cors_origins: ["*"]
+
+dashboard:
+  host: "0.0.0.0"
+  port: 8501
+  api_url: http://stockai-api:8000
+
+backtesting:
+  initial_capital: 100000
+  transaction_cost: 0.001  # 0.1%
+  slippage: 0.0005         # 0.05%
+  benchmark: "SPY"
+
+risk:
+  stop_loss_pct: 0.05      # 5%
+  take_profit_pct: 0.15    # 15%
+  max_position_size: 0.2   # 20% of portfolio
+  max_drawdown_limit: 0.2  # 20%
+  risk_free_rate: 0.05     # 5% annual
+
+monitoring:
+  drift_threshold: 0.05
+  retraining_schedule: "0 0 * * 1"  # Every Monday midnight
+  alert_email: ""
+
+sentiment:
+  enabled: false
+  news_api_key: ""
+  lookback_days: 7

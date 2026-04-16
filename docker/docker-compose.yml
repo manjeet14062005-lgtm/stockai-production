@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: stockai-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - "../data:/app/data"
+      - "../models/saved:/app/models/saved"
+      - "../logs:/app/logs"
+      - "../configs:/app/configs"
+    environment:
+      - STOCKAI_LOG_LEVEL=INFO
+      - STOCKAI_API_PORT=8000
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - stockai-net
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dashboard
+    container_name: stockai-dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - "../data:/app/data"
+      - "../configs:/app/configs"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - STOCKAI_API_URL=http://stockai-api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - stockai-net
+
+networks:
+  stockai-net:
+    driver: bridge
