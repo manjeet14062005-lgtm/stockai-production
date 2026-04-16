@@ -67,14 +67,23 @@ st.markdown("""
 # API helpers                                                          #
 # ------------------------------------------------------------------ #
 
+from pipelines.prediction_pipeline import PredictionPipeline
+
+@st.cache_resource
+def load_pipeline():
+    pipe = PredictionPipeline()
+    pipe.load_models()
+    return pipe
+
+
 @st.cache_data(ttl=300)
 def fetch_prediction(ticker: str, period: str = "1y") -> Optional[Dict]:
     try:
-        resp = requests.get(f"{API_URL}/predict/{ticker}", params={"period": period}, timeout=30)
-        resp.raise_for_status()
-        return resp.json()
+        pipe = load_pipeline()
+        result = pipe.predict(ticker, period)
+        return result
     except Exception as e:
-        st.error(f"API error: {e}")
+        st.error(f"Prediction error: {e}")
         return None
 
 
